@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -5,6 +7,9 @@ from pydantic import BaseModel, StrictFloat, StrictInt
 
 from app import config
 from app.algorithms import ALGORITHMS
+from app.logging_config import log_event, setup_logging
+
+setup_logging()
 
 app = FastAPI(title="API de Algoritmos de Ordenação")
 
@@ -34,10 +39,26 @@ async def validation_handler(request, exc):
     )
 
 
+@app.get("/health")
+def health():
+    log_event(logging.INFO, "requisição", route="/health")
+    return {"status": "ok"}
+
+
+@app.get("/algorithms")
+def list_algorithms():
+    log_event(logging.INFO, "requisição", route="/algorithms")
+    return {"algorithms": list(ALGORITHMS)}
+
+
 @app.post("/sort")
 def sort(req: SortRequest):
     name = req.algorithm.strip().lower()
     if name not in ALGORITHMS:
+        log_event(
+            logging.WARNING, "algoritmo inexistente",
+            route="/sort", algorithm=req.algorithm,
+        )
         return error_response(
             f"Algoritmo '{req.algorithm}' não existe.",
             [f"Disponíveis: {', '.join(sorted(ALGORITHMS))}"],
@@ -47,6 +68,17 @@ def sort(req: SortRequest):
     if len(req.numbers) > config.MAX_LIST_SIZE:
         return error_response(
             f"Lista muito grande. Máximo permitido: {config.MAX_LIST_SIZE} itens."
+        )
+
+    log_event(
+        logging.INFO, "requisição",
+        route="/sort", algorithm=name, input_size=len(req.numbers),
+    )
+    if len(req.numbers) > config.WARN_LIST_SIZE:
+        log_event(
+            logging.WARNING,
+            f"lista grande: {len(req.numbers)} itens (> {config.WARN_LIST_SIZE})",
+            route="/sort", algorithm=name, input_size=len(req.numbers),
         )
 
     sorted_list, metrics = ALGORITHMS[name](req.numbers)

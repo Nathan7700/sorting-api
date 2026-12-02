@@ -42,7 +42,7 @@ Copie `.env.example` para `.env`:
 |----------|--------|-----------|
 | `APP_HOST` | `0.0.0.0` | Host do servidor |
 | `APP_PORT` | `8000` | Porta |
-| `MAX_LIST_SIZE` | `10000` | Máximo de itens em `/sort` |
+| `WARN_LIST_SIZE` | `1000` | Listas maiores que isso geram alerta (WARNING) no log |
 | `LOG_LEVEL` | `INFO` | Nível de log |
 
 ## Como rodar localmente
