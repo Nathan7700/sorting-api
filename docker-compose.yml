@@ -1,0 +1,12 @@
+services:
+  api:
+    # A tag é configurável: é o que permite o rollback (ex.: IMAGE_TAG=v1.0.0)
+    image: ${IMAGE_NAME:-ghcr.io/nathan7700/sorting-api}:${IMAGE_TAG:-latest}
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      MAX_LIST_SIZE: ${MAX_LIST_SIZE:-10000}
+      WARN_LIST_SIZE: ${WARN_LIST_SIZE:-1000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    restart: unless-stopped
