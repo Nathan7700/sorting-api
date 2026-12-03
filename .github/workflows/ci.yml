@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Testes automatizados
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+      - name: Rodar testes
+        run: python -m pytest -v
+
+  security:
+    name: Scan de vulnerabilidades (DevSecOps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Auditar dependências
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
+  # João Wíctor adiciona aqui o job "docker" (build + push no GHCR),
+  # com "needs: [test, security]" e rodando só em push na main.
