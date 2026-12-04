@@ -34,5 +34,29 @@ jobs:
           pip install pip-audit
           pip-audit -r requirements.txt
 
-  # João Wíctor adiciona aqui o job "docker" (build + push no GHCR),
-  # com "needs: [test, security]" e rodando só em push na main.
+  docker:
+    name: Build e push da imagem (GHCR)
+    runs-on: ubuntu-latest
+    needs: [test, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build e push da imagem
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/nathan7700/sorting-api:latest
+            ghcr.io/nathan7700/sorting-api:${{ github.sha }}
