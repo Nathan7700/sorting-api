@@ -78,6 +78,7 @@ Eles rodam automaticamente no GitHub Actions a cada push e Pull Request.
 | #3 | `feat/unit-tests` | Nathan | Testes automatizados |
 | #4 | `feat/docker-compose` | João Wíctor | Dockerfile e docker-compose |
 | #5 | `ci/github-actions` | Ambos | Pipeline CI/CD |
-| #6 | `fix/teste-falha-ci` | Nathan | Falha controlada e correção |
+| #6 | `opentelemetry-api` | João | correção |
+| #7 | `fix/teste-falha-ci` | Nathan | Falha controlada e correção |
 
 <!-- João Wíctor: acrescente abaixo as seções CI/CD, Docker e Rollback. -->
