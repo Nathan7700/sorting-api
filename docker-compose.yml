@@ -6,6 +6,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      APP_VERSION: ${IMAGE_TAG:-latest}
       MAX_LIST_SIZE: ${MAX_LIST_SIZE:-10000}
       WARN_LIST_SIZE: ${WARN_LIST_SIZE:-1000}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

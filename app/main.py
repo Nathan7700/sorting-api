@@ -1,8 +1,10 @@
 import logging
+import os
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, StrictFloat, StrictInt
 
 from app import config
@@ -37,6 +39,20 @@ async def validation_handler(request, exc):
         '{"algorithm": "bubble", "numbers": [3, 1, 2]} com números válidos.',
         details,
     )
+
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def interface():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/version")
+def version():
+    # Vem do IMAGE_TAG do docker-compose: mostra qual imagem está rodando (útil no rollback)
+    return {"version": os.getenv("APP_VERSION", "desconhecida")}
 
 
 @app.get("/health")
