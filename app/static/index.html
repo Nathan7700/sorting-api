@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorting API</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#e3e6ec;--accent:#3b5bdb;--ok:#2b8a3e;--err:#c92a2a;--warn:#e67700;--bar:#3b5bdb}
+  @media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#181c26;--ink:#e8ebf2;--mute:#8d96a8;--line:#2a3040;--accent:#748ffc;--ok:#51cf66;--err:#ff6b6b;--warn:#fcc419;--bar:#748ffc}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 48px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+  h1{font-size:22px;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);background:var(--card);padding:4px 10px;border-radius:999px;color:var(--mute)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}
+  .dot.ok{background:var(--ok)}.dot.err{background:var(--err)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+  input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+  textarea{font-family:ui-monospace,Consolas,monospace;min-height:84px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.5;cursor:wait}
+  h2{font-size:15px;margin:0 0 10px}
+  .msg{padding:10px 12px;border-radius:8px;font-size:14px;margin-top:12px;border:1px solid var(--err);color:var(--err)}
+  .msg ul{margin:4px 0 0 18px;padding:0}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+  .stat b{display:block;font-size:17px}.stat span{font-size:12px;color:var(--mute)}
+  .out{font-family:ui-monospace,Consolas,monospace;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:160px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--mute);font-weight:500;font-size:12px}
+  td.bar{width:38%}
+  .track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+  .fill{height:100%;background:var(--bar);border-radius:4px;transition:width .3s}
+  .hide{display:none}
+  .hint{font-size:12px;color:var(--mute);margin-top:8px}
+  canvas{width:100%;height:260px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+  .vctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .vctl label{margin:0;display:flex;gap:8px;align-items:center}
+  .vctl input[type=range]{width:160px;padding:0}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  svg text{fill:var(--mute);font:11px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sorting API</h1>
+    <div class="badges">
+      <span class="badge" id="health"><span class="dot"></span>verificando…</span>
+      <span class="badge" id="version">versão: …</span>
+    </div>
+  </header>
+
+  <section class="card">
+    <label for="nums">Números (separados por vírgula, espaço ou quebra de linha)</label>
+    <textarea id="nums" spellcheck="false">5, 2, 9, 1, 7, 3.5</textarea>
+    <div class="row">
+      <div>
+        <label for="algo">Algoritmo</label>
+        <select id="algo"></select>
+      </div>
+      <div>
+        <label for="n">Gerar lista aleatória (1 a 10000 números)</label>
+        <div style="display:flex;gap:8px">
+          <input id="n" type="number" min="1" max="10000" value="20">
+          <button id="gen" type="button">Gerar</button>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="run">Ordenar</button>
+      <button id="cmp">Comparar todos</button>
+    </div>
+    <div class="msg hide" id="err" role="alert"></div>
+  </section>
+
+  <section class="card">
+    <h2>Visualização do algoritmo</h2>
+    <canvas id="viz"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--bar)"></i>elemento</span>
+      <span><i style="background:var(--warn)"></i>sendo comparado</span>
+      <span><i style="background:var(--err)"></i>trocado / escrito</span>
+      <span><i style="background:var(--ok)"></i>ordenado</span>
+    </div>
+    <div class="stats" style="margin:12px 0 0">
+      <div class="stat"><b id="vComp">0</b><span>comparações</span></div>
+      <div class="stat"><b id="vWrite">0</b><span>trocas / escritas</span></div>
+      <div class="stat"><b id="vCheck">—</b><span>confere com a API</span></div>
+    </div>
+    <div class="vctl">
+      <button class="primary" id="vPlay">▶ Visualizar</button>
+      <button id="vStop">Parar</button>
+      <label>Velocidade <input type="range" id="vSpeed" min="1" max="100" value="45"></label>
+    </div>
+    <p class="hint">Usa a lista e o algoritmo escolhidos acima. A animação é uma réplica visual no navegador; ao terminar, o resultado é comparado com o da API real. Com listas grandes (milhares) bubble e selection demoram muito para animar: aumente a velocidade ou use Parar.</p>
+  </section>
+
+  <section class="card">
+    <h2>Crescimento das comparações</h2>
+    <div id="chart"></div>
+    <div class="actions"><button id="chBtn">Gerar gráfico</button></div>
+    <p class="hint">Listas aleatórias de 50 a 1000 números, escala logarítmica. Bubble e selection crescem com n² e quase se sobrepõem no gráfico; quick e merge crescem com n·log n.</p>
+  </section>
+
+  <section class="card hide" id="resCard">
+    <h2>Resultado</h2>
+    <div class="stats" id="stats"></div>
+    <div class="out" id="sorted"></div>
+  </section>
+
+  <section class="card hide" id="cmpCard">
+    <h2>Comparação entre algoritmos</h2>
+    <table>
+      <thead><tr><th>Algoritmo</th><th>Métrica</th><th>Valor</th><th></th></tr></thead>
+      <tbody id="cmpBody"></tbody>
+    </table>
+    <p class="hint">Bubble e selection reportam comparações; quick e merge reportam tempo (ms). A barra compara dentro de cada tipo de métrica.</p>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = x => Number.isInteger(x) ? String(x) : String(+x.toFixed(3));
+
+function parseNumbers(text) {
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  if (!parts.length) throw new Error("Digite ao menos um número.");
+  return parts.map(p => {
+    const v = Number(p.replace(",", "."));
+    if (!Number.isFinite(v)) throw new Error(`"${p}" não é um número válido.`);
+    return v;
+  });
+}
+
+function showError(e) {
+  const box = $("err");
+  const details = (e.details || []).map(d => `<li>${esc(d)}</li>`).join("");
+  box.innerHTML = esc(e.message) + (details ? `<ul>${details}</ul>` : "");
+  box.classList.remove("hide");
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function api(path, body) {
+  const resp = await fetch(path, body ? {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+  } : undefined);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) { const err = new Error(data.error || `Erro ${resp.status}`); err.details = data.details; throw err; }
+  return data;
+}
+
+function setBusy(b) { ["run", "cmp", "gen"].forEach(i => $(i).disabled = b); }
+
+async function sortOne() {
+  $("err").classList.add("hide"); setBusy(true);
+  try {
+    const numbers = parseNumbers($("nums").value);
+    const r = await api("/sort", {algorithm: $("algo").value, numbers});
+    const stats = [["algoritmo", r.algorithm], ["itens", r.input_size]];
+    if ("comparisons" in r) stats.push(["comparações", r.comparisons]);
+    if ("execution_time_ms" in r) stats.push(["tempo (ms)", fmt(r.execution_time_ms)]);
+    $("stats").innerHTML = stats.map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+    $("sorted").textContent = "[" + r.sorted.map(fmt).join(", ") + "]";
+    $("resCard").classList.remove("hide");
+  } catch (e) { showError(e); }
+  finally { setBusy(false); }
+}
+
+async function compareAll() {
+  $("err").classList.add("hide"); setBusy(true);
+  try {
+    const numbers = parseNumbers($("nums").value);
+    const algos = [...$("algo").options].map(o => o.value);
+    const results = await Promise.all(algos.map(a => api("/sort", {algorithm: a, numbers})));
+    const rows = results.map(r => "comparisons" in r
+      ? {name: r.algorithm, metric: "comparações", value: r.comparisons}
+      : {name: r.algorithm, metric: "tempo (ms)", value: r.execution_time_ms});
+    const max = {};
+    rows.forEach(r => max[r.metric] = Math.max(max[r.metric] || 0, r.value));
+    $("cmpBody").innerHTML = rows.map(r => {
+      const pct = max[r.metric] ? Math.max(2, r.value / max[r.metric] * 100) : 2;
+      return `<tr><td>${esc(r.name)}</td><td>${r.metric}</td><td>${fmt(r.value)}</td>
+        <td class="bar"><div class="track"><div class="fill" style="width:${pct}%"></div></div></td></tr>`;
+    }).join("");
+    $("cmpCard").classList.remove("hide");
+  } catch (e) { showError(e); }
+  finally { setBusy(false); }
+}
+
+function generate() {
+  const n = Math.min(10000, Math.max(1, parseInt($("n").value, 10) || 1));
+  $("n").value = n;
+  $("nums").value = Array.from({length: n}, () => Math.floor(Math.random() * 1000)).join(", ");
+}
+
+async function init() {
+  try {
+    const {algorithms} = await api("/algorithms");
+    $("algo").innerHTML = algorithms.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+  } catch (e) { showError(e); }
+  try {
+    await api("/health");
+    $("health").innerHTML = '<span class="dot ok"></span>API online';
+  } catch { $("health").innerHTML = '<span class="dot err"></span>API fora do ar'; }
+  try {
+    const v = await api("/version");
+    $("version").textContent = "versão: " + v.version;
+  } catch { $("version").textContent = "versão: desconhecida"; }
+}
+
+
+/* ---------- Visualização: réplicas dos algoritmos que emitem passos ---------- */
+// 'c' = comparação (i, j); 'w' = troca/escrita (i, j)
+function* bubbleG(a) {
+  const n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let sw = false;
+    for (let j = 0; j < n - 1 - i; j++) {
+      yield ["c", j, j + 1];
+      if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; sw = true; yield ["w", j, j + 1]; }
+    }
+    if (!sw) break;
+  }
+}
+function* selectionG(a) {
+  const n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let m = i;
+    for (let j = i + 1; j < n; j++) { yield ["c", j, m]; if (a[j] < a[m]) m = j; }
+    if (m !== i) { [a[i], a[m]] = [a[m], a[i]]; yield ["w", i, m]; }
+  }
+}
+function* quickG(a, lo = 0, hi = a.length - 1) {
+  if (lo >= hi) return;
+  const mid = (lo + hi) >> 1;
+  [a[mid], a[hi]] = [a[hi], a[mid]]; yield ["w", mid, hi];
+  const pivot = a[hi]; let i = lo;
+  for (let j = lo; j < hi; j++) {
+    yield ["c", j, hi];
+    if (a[j] < pivot) { [a[i], a[j]] = [a[j], a[i]]; yield ["w", i, j]; i++; }
+  }
+  [a[i], a[hi]] = [a[hi], a[i]]; yield ["w", i, hi];
+  yield* quickG(a, lo, i - 1); yield* quickG(a, i + 1, hi);
+}
+function* mergeG(a, lo = 0, hi = a.length) {
+  if (hi - lo < 2) return;
+  const mid = (lo + hi) >> 1;
+  yield* mergeG(a, lo, mid); yield* mergeG(a, mid, hi);
+  const L = a.slice(lo, mid), R = a.slice(mid, hi);
+  let i = 0, j = 0, k = lo;
+  while (i < L.length && j < R.length) {
+    yield ["c", lo + i, mid + j];
+    a[k] = L[i] <= R[j] ? L[i++] : R[j++]; yield ["w", k, k]; k++;
+  }
+  while (i < L.length) { a[k] = L[i++]; yield ["w", k, k]; k++; }
+  while (j < R.length) { a[k] = R[j++]; yield ["w", k, k]; k++; }
+}
+const GENS = {bubble: bubbleG, selection: selectionG, quick: quickG, merge: mergeG};
+
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let anim = null;
+
+function drawBars(arr, hot, done) {
+  const cv = $("viz"), dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const lo = Math.min(...arr), hi = Math.max(...arr), span = hi - lo || 1;
+  const bw = w / arr.length, gap = bw > 4 ? 1 : 0;
+  const [cBar, cWarn, cErr, cOk] = ["--bar", "--warn", "--err", "--ok"].map(cssVar);
+  for (let i = 0; i < arr.length; i++) {
+    const bh = 6 + (arr[i] - lo) / span * (h - 12);
+    ctx.fillStyle = done ? cOk : hot.w.has(i) ? cErr : hot.c.has(i) ? cWarn : cBar;
+    ctx.fillRect(i * bw, h - bh, Math.max(1, bw - gap), bh);
+  }
+}
+
+function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; } $("vPlay").disabled = false; }
+
+async function playViz() {
+  stopAnim(); $("err").classList.add("hide"); $("vCheck").textContent = "—";
+  let nums;
+  try { nums = parseNumbers($("nums").value); } catch (e) { return showError(e); }
+  const name = $("algo").value, gen = GENS[name];
+  if (!gen) return showError(new Error("Sem visualização para este algoritmo."));
+  const arr = nums.slice(), it = gen(arr);
+  let comps = 0, writes = 0, acc = 0;
+  $("vPlay").disabled = true; $("vComp").textContent = "0"; $("vWrite").textContent = "0";
+  drawBars(arr, {c: new Set(), w: new Set()}, false);
+  const state = anim = {raf: 0};
+  const tick = async () => {
+    const v = +$("vSpeed").value;
+    acc += 0.02 * Math.pow(2, (v - 1) / 6.2);  // v=1: ~1 passo/s; v=100: ~80 mil passos/s
+    const hot = {c: new Set(), w: new Set()};
+    let finished = false;
+    while (acc >= 1) {
+      acc -= 1;
+      const r = it.next();
+      if (r.done) { finished = true; break; }
+      const [t, i, j] = r.value;
+      if (t === "c") { comps++; hot.c.add(i); hot.c.add(j); } else { writes++; hot.w.add(i); hot.w.add(j); }
+    }
+    $("vComp").textContent = comps; $("vWrite").textContent = writes;
+    if (finished) {
+      drawBars(arr, hot, true); stopAnim();
+      try {
+        const r = await api("/sort", {algorithm: name, numbers: nums});
+        const same = r.sorted.length === arr.length && r.sorted.every((x, k) => x === arr[k]);
+        $("vCheck").textContent = same ? "✓ igual" : "✗ diferente";
+      } catch (e) { $("vCheck").textContent = "erro"; }
+      return;
+    }
+    drawBars(arr, hot, false);
+    if (anim === state) state.raf = requestAnimationFrame(tick);
+  };
+  state.raf = requestAnimationFrame(tick);
+}
+
+/* ---------- Gráfico: comparações x tamanho da lista ---------- */
+function countComparisons(name, n) {
+  const arr = Array.from({length: n}, () => Math.random());
+  let c = 0;
+  for (const [t] of GENS[name](arr)) if (t === "c") c++;
+  return c;
+}
+
+function drawChart() {
+  const sizes = [50, 100, 200, 400, 700, 1000];
+  const names = Object.keys(GENS);
+  const colors = {bubble: "#3b5bdb", selection: "#e67700", quick: "#2b8a3e", merge: "#c2255c"};
+  const data = Object.fromEntries(names.map(a => [a, sizes.map(n => countComparisons(a, n))]));
+  const W = 820, H = 300, L = 76, R = 16, T = 12, B = 34;
+  const all = names.flatMap(a => data[a]);
+  const lmin = Math.floor(Math.log10(Math.min(...all))), lmax = Math.ceil(Math.log10(Math.max(...all)));
+  const x = i => L + i / (sizes.length - 1) * (W - L - R);
+  const y = v => T + (1 - (Math.log10(v) - lmin) / (lmax - lmin)) * (H - T - B);
+  let g = "";
+  for (let e = lmin; e <= lmax; e++) {
+    const yy = y(Math.pow(10, e));
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${cssVar("--line")}"/>` +
+         `<text x="${L - 8}" y="${yy + 4}" text-anchor="end">${(Math.pow(10, e)).toLocaleString("pt-BR")}</text>`;
+  }
+  sizes.forEach((n, i) => g += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle">${n}</text>`);
+  names.forEach(a => {
+    const pts = data[a].map((v, i) => `${x(i)},${y(v)}`).join(" ");
+    g += `<polyline points="${pts}" fill="none" stroke="${colors[a]}" stroke-width="${a === "bubble" ? 5 : 2.5}"/>`;
+    data[a].forEach((v, i) => g += `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${colors[a]}"><title>${a}, n=${sizes[i]}: ${v} comparações</title></circle>`);
+  });
+  const legend = names.map(a => `<span><i style="background:${colors[a]}"></i>${a}</span>`).join("");
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Comparações por tamanho da lista">${g}</svg>
+    <div class="legend">${legend}<span>eixo X: tamanho da lista · eixo Y: comparações (log)</span></div>`;
+}
+
+$("vPlay").onclick = playViz; $("vStop").onclick = stopAnim; $("chBtn").onclick = drawChart;
+$("run").onclick = sortOne; $("cmp").onclick = compareAll; $("gen").onclick = generate;
+init();
+</script>
+</body>
+</html>
